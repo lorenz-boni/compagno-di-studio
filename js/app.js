@@ -1,18 +1,18 @@
-import { streamChat, complete, isNoFreeTier, NO_FREE_TIER_MSG, listModels, benchmark, listAllModels, chatCandidates, liveCandidates, setFallbackModels } from './gemini.js?v=202611181007';
-import { Listener, speechSupported } from './speech.js?v=202611181007';
-import { Speaker, cleanForSpeech, splitSentences, italianVoices, pickVoice, looksLikeEcho, ttsSupported } from './tts.js?v=202611181007';
-import { vaultSupported, pickVault, ensurePermission, listNotes, readNote, readNoteFull, appendToNote, saveVaultHandle, loadVaultHandle, searchNotes, folderOverview } from './vault.js?v=202611181007';
-import { buildSystem, TONES, rateLabel, speedInstruction, FINISHED_PREFIX, START_QUIZ, START_EXPLAIN, summaryRequest, VAULT_TOOLS, LIVE_EXTRA } from './prompts.js?v=202611181007';
+import { streamChat, complete, isNoFreeTier, NO_FREE_TIER_MSG, listModels, benchmark, listAllModels, chatCandidates, liveCandidates, setFallbackModels } from './gemini.js?v=202612021004';
+import { Listener, speechSupported } from './speech.js?v=202612021004';
+import { Speaker, cleanForSpeech, splitSentences, italianVoices, pickVoice, looksLikeEcho, ttsSupported } from './tts.js?v=202612021004';
+import { vaultSupported, pickVault, ensurePermission, listNotes, readNote, readNoteFull, appendToNote, saveVaultHandle, loadVaultHandle, searchNotes, folderOverview } from './vault.js?v=202612021004';
+import { buildSystem, TONES, EXAMINERS, rateLabel, speedInstruction, FINISHED_PREFIX, START_QUIZ, START_EXPLAIN, summaryRequest, VAULT_TOOLS, LIVE_EXTRA } from './prompts.js?v=202612021004';
 
-import { newSession, hasContent, listSessions, saveSession, deleteSession, importFromVault, subjectOf } from './sessions.js?v=202611181007';
-import { LiveSession, NaturalReader, testLive, pickLiveModels, LIVE_VOICES, previewVoice, playChunks, DEFAULT_LIVE_VOICE, SAFE_LIVE_VOICE, CLASSIC_VOICES } from './live.js?v=202611181007';
-import { createWidget } from './widget.js?v=202611181007';
-import { mountVoicePicker } from './voicepicker.js?v=202611181007';
-import { createOnboarding } from './onboarding.js?v=202611181007';
-import { initUi, setCoreState, setConnection, setLevelProvider, renderContext, MicMeter, renderStudy } from './ui.js?v=202611181007';
-import { emptyStudy, mergeStudy, annotate, priorFromSessions, memoryText } from './study.js?v=202611181007';
-import { stripExt, describeSkipped, isMarkdown, kindOf, extractText, fileToBase64, OCR_PROMPT, ACCEPT } from './docs.js?v=202611181007';
-import { dbGet, dbPut } from './db.js?v=202611181007';
+import { newSession, hasContent, listSessions, saveSession, deleteSession, importFromVault, subjectOf } from './sessions.js?v=202612021004';
+import { LiveSession, NaturalReader, testLive, pickLiveModels, LIVE_VOICES, previewVoice, playChunks, DEFAULT_LIVE_VOICE, SAFE_LIVE_VOICE, CLASSIC_VOICES } from './live.js?v=202612021004';
+import { createWidget } from './widget.js?v=202612021004';
+import { mountVoicePicker } from './voicepicker.js?v=202612021004';
+import { createOnboarding } from './onboarding.js?v=202612021004';
+import { initUi, setCoreState, setConnection, setLevelProvider, renderContext, MicMeter, renderStudy } from './ui.js?v=202612021004';
+import { emptyStudy, mergeStudy, annotate, priorFromSessions, memoryText } from './study.js?v=202612021004';
+import { stripExt, describeSkipped, isMarkdown, kindOf, extractText, fileToBase64, OCR_PROMPT, ACCEPT } from './docs.js?v=202612021004';
+import { dbGet, dbPut } from './db.js?v=202612021004';
 
 const $ = (s) => document.querySelector(s);
 
@@ -28,6 +28,7 @@ const DEFAULTS = {
   liveModel: '', // modello Gemini Live preferito (vuoto = scelta automatica)
   liveVoice: DEFAULT_LIVE_VOICE,
   tone: 'confidenziale', // confidenziale | equilibrato | professionale
+  examiner: 'compagno', // in «Interrogami»: compagno | prof
   onboarded: false, // presentazione iniziale completata
   voiceSupport: {}, // per ogni voce: con quale modello Live funziona (ok) e con quali no (ko)
   voiceEngine: 'naturale', // risposte lette con la voce naturale di Gemini ('naturale') o con quella di Chrome ('chrome')
@@ -96,7 +97,9 @@ const MODE_HELP = {
     ? 'Racconta tutto l\'argomento di fila. Quando hai finito premi "Ho finito": riceverai un resoconto completo.'
     : 'Racconta l\'argomento come a un compagno di corso. A ogni pausa ti dice se va bene o ti corregge. Parla sopra la sua voce per interromperlo.',
   spiegami: () => 'Il compagno ti rispiega gli appunti sezione per sezione, senza saltare niente, e alla fine di ogni parte ti fa una domanda. Premi 🎙️ per iniziare; di\' «vai avanti» per passare alla parte successiva.',
-  interrogami: () => 'Premi 🎙️ (o "Ho finito"): il compagno inizia con la prima domanda. Rispondi a voce.',
+  interrogami: () => settings.examiner === 'prof'
+    ? 'Simula l\'orale: il professore ti fa le domande a voce, approfondisce come all\'esame e alla fine ti dà un voto indicativo. Rispondi parlando, come davanti a lui.'
+    : 'Un compagno di corso ti interroga a voce, come prima dell\'esame: rispondi parlando, come glielo spiegheresti.',
   libera: () => 'Fai domande o discuti liberamente dell\'argomento.',
 };
 
@@ -302,7 +305,7 @@ async function respond() {
         key: settings.key,
         model: settings.model || DEFAULTS.model,
         fast: settings.fast,
-        system: buildSystem({ mode, correction: settings.correction, note, vault: vaultInfo(), memory: studyMemory(), profile: settings.profile, tone: settings.tone }),
+        system: buildSystem({ mode, correction: settings.correction, note, vault: vaultInfo(), memory: studyMemory(), profile: settings.profile, tone: settings.tone, examiner: settings.examiner }),
         contents: modelHistory(),
         tools: vault.root ? VAULT_TOOLS : undefined,
         signal: ctrl.signal,
@@ -530,7 +533,7 @@ async function connectLive(i, voice = settings.liveVoice) {
     key: settings.key,
     model,
     voice,
-    system: buildSystem({ mode, correction: settings.correction, note, vault: vaultInfo(), memory: studyMemory(), profile: settings.profile, tone: settings.tone }) + LIVE_EXTRA
+    system: buildSystem({ mode, correction: settings.correction, note, vault: vaultInfo(), memory: studyMemory(), profile: settings.profile, tone: settings.tone, examiner: settings.examiner }) + LIVE_EXTRA
       + (speedInstruction(settings.rate) ? `\n\nRITMO: ${speedInstruction(settings.rate)}` : ''),
     tools: vault.root ? VAULT_TOOLS : undefined,
     seed: liveSeed(),
@@ -939,7 +942,38 @@ function updateStatusText() {
   el.className = `status ${cls}`;
 }
 function updateModeHelp() {
-  $('#mode-help').textContent = MODE_HELP[mode]();
+  const box = $('#mode-help');
+  const text = document.createElement('span');
+  text.className = 'mode-text';
+  text.textContent = MODE_HELP[mode]();
+  box.replaceChildren(text);
+  if (mode !== 'interrogami') return;
+  // Chi ti interroga: compagno o professore
+  const row = document.createElement('div');
+  row.className = 'examiner-pick';
+  row.setAttribute('role', 'radiogroup');
+  row.setAttribute('aria-label', 'Chi ti interroga');
+  for (const [id, ex] of Object.entries(EXAMINERS)) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String((settings.examiner || 'compagno') === id));
+    b.title = ex.desc;
+    b.textContent = ex.label;
+    b.onclick = () => setExaminer(id);
+    row.append(b);
+  }
+  box.prepend(row);
+}
+
+function setExaminer(id) {
+  if ((settings.examiner || 'compagno') === id) return;
+  settings.examiner = id;
+  saveSettings();
+  updateModeHelp();
+  const ex = EXAMINERS[id];
+  if (live) live.addContext(`[Nota per JARVIS: da ora nell'interrogazione fai la parte del ${id === 'prof' ? 'professore all\'esame orale (realistico ma umano, approfondisci, alla fine giudizio e voto indicativo in trentesimi)' : 'compagno di corso (tono da amico, incoraggiante)'}.]`);
+  if (history.length) addBubble('info', `Ora ti interroga: ${ex.label.toLowerCase()}.`, { transient: true });
 }
 
 // ---------- Interfaccia: appunti ----------
@@ -1709,7 +1743,7 @@ async function makeSummary() {
       model: settings.model || DEFAULTS.model,
       fast: false,
       timeoutMs: 40000,
-      system: buildSystem({ mode, correction: settings.correction, note, profile: settings.profile, tone: settings.tone }),
+      system: buildSystem({ mode, correction: settings.correction, note, profile: settings.profile, tone: settings.tone, examiner: settings.examiner }),
       contents: [...modelHistory(60), { role: 'user', parts: [{ text: summaryRequest(date) }] }],
     });
     $('#summary-text').value = text.trim();

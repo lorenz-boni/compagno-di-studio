@@ -19,7 +19,7 @@ Un compagno di corso **vocale** che ti ascolta mentre ripeti e ti corregge quand
 - **Spiegami**: rispiega gli appunti sezione per sezione, senza saltare niente, con una domanda di verifica alla fine di ogni parte.
 
 - **Te lo racconto**: spieghi l'argomento a voce come lo racconteresti a un compagno. Lui ti corregge a ogni pausa, oppure alla fine con un resoconto completo e un voto. Dice sempre se la correzione viene *dagli appunti* o dalla *conoscenza generale*.
-- **Interrogami**: ti fa domande sugli appunti, una alla volta, e corregge le risposte.
+- **Interrogami**: una vera interrogazione a voce sugli appunti. Domande aperte e parlate, reazioni spontanee, domande che seguono quello che hai detto. Puoi scegliere chi ti interroga: un **compagno di corso** (amichevole) o il **professore**, che simula l'orale con approfondimenti e alla fine dà un voto indicativo in trentesimi.
 - **Chiacchiera**: discussione libera sull'argomento.
 - **Facciamo il punto**: scrive un resoconto in Markdown (punti chiari, errori, cose da ripassare). Se la nota è stata aperta dal vault, lo aggiunge in fondo alla nota dopo la tua conferma. Prima di modificarla salva una copia in `.compagno/backup/`.
 

@@ -298,7 +298,7 @@ body.no-library .library, body.no-context .context { display: none; }
 .core-area { --core-size: clamp(150px, 27vh, 280px); transition: --core-size 0.3s; }
 /* Con una conversazione in corso il nucleo si fa più compatto e lascia spazio ai messaggi */
 .stage:has(.log .bubble:is(.user, .bot)) .core-area { --core-size: clamp(120px, 19vh, 210px); }
-.stage:has(.log .bubble:is(.user, .bot)) .mode-help { display: none; }
+.stage:has(.log .bubble:is(.user, .bot)) .mode-help .mode-text { display: none; }
 .core {
   position: relative;
   width: var(--core-size);
@@ -764,3 +764,6 @@ dialog.welcome { width: min(720px, calc(100vw - 32px)); }
 .warn-text { color: var(--orange) !important; }
 .badge-pptx { color: #FFB27D; }
 .badge-odt { color: #8FE3B0; }
+.examiner-pick { display: flex; justify-content: center; gap: 0.4rem; margin-bottom: 0.4rem; }
+.examiner-pick button { font-size: 0.82rem; padding: 0.35em 0.95em; color: var(--muted); }
+.examiner-pick button[aria-checked="true"] { color: var(--text); border-color: var(--cyan); background: rgb(0 200 255 / 0.14); }
